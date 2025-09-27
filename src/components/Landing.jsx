@@ -5,7 +5,7 @@ export default function Landing() {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 100) {
+      if (window.scrollY > 220) {
         setHidden(true);
       } else {
         setHidden(false);

@@ -20,8 +20,25 @@ import {
   ACESFilmicToneMapping as v,
   Raycaster as y,
   Plane as w,
+  InstancedBufferAttribute as q,
 } from "three";
 import { RoomEnvironment as z } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+function clamp01(x) {
+  return x < 0 ? 0 : x > 1 ? 1 : x;
+}
+function easeOutCubic(t) {
+  t = clamp01(t);
+  return 1 - Math.pow(1 - t, 3);
+}
+function easeOutSine(t) {
+  t = clamp01(t);
+  return Math.sin((t * Math.PI) / 2);
+}
+function easeOutBack(t, s = 1.70158) {
+  t = clamp01(t);
+  return 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2);
+}
 
 class x {
   #e;
@@ -43,7 +60,7 @@ class x {
     ratio: 0,
     pixelRatio: 0,
   };
-  render = this.#i;
+  render = this.#i.bind(this);
   onBeforeRender = () => {};
   onAfterRender = () => {};
   onAfterResize = () => {};
@@ -55,12 +72,22 @@ class x {
   #a;
   #c = new e();
   #h = { elapsed: 0, delta: 0 };
-  #l;
+  #l = 0;
   #onResize;
   #onVisibility;
   #onIntersect;
-  constructor(e) {
-    this.#e = { ...e };
+  #targetW = 0;
+  #targetH = 0;
+  #curW = 0;
+  #curH = 0;
+  #isResizing = false;
+  smoothResize = true;
+  resizeLerp = 0.18;
+  deferDPRDuringResize = true;
+  #frozenDPR = null;
+
+  constructor(ea) {
+    this.#e = { ...ea };
     this.#m();
     this.#d();
     this.#p();
@@ -70,33 +97,39 @@ class x {
     this.resize();
     this.#g();
   }
+
   #m() {
     this.camera = new t();
     this.cameraFov = this.camera.fov;
   }
+
   #d() {
     this.scene = new i();
   }
+
   #p() {
     if (this.#e.canvas) {
       this.canvas = this.#e.canvas;
     } else if (this.#e.id) {
-      this.canvas = document.getElementById(this.#e.id);
+      const el = document.getElementById(this.#e.id);
+      if (!el) throw new Error("Three: Missing canvas element for given id");
+      this.canvas = el;
     } else {
       throw new Error("Three: Missing canvas or id parameter");
     }
     this.canvas.style.display = "block";
-    const e = {
+    const opts = {
       canvas: this.canvas,
       powerPreference: "high-performance",
       ...(this.#e.rendererOptions ?? {}),
     };
-    this.renderer = new s(e);
+    this.renderer = new s(opts);
     this.renderer.outputColorSpace = n;
   }
+
   #g() {
     if (!(this.#e.size instanceof Object)) {
-      window.addEventListener("resize", this.#onResize);
+      window.addEventListener("resize", this.#onResize, { passive: true });
       if (this.#e.size === "parent" && this.canvas.parentNode) {
         this.#r = new ResizeObserver(this.#onResize);
         this.#r.observe(this.canvas.parentNode);
@@ -110,44 +143,58 @@ class x {
     this.#o.observe(this.canvas);
     document.addEventListener("visibilitychange", this.#onVisibility);
   }
+
   #y() {
     window.removeEventListener("resize", this.#onResize);
     this.#r?.disconnect();
     this.#o?.disconnect();
     document.removeEventListener("visibilitychange", this.#onVisibility);
   }
+
   #u(e) {
     this.#s = e[0].isIntersecting;
     this.#s ? this.#w() : this.#z();
   }
+
   #v() {
     if (this.#s) document.hidden ? this.#z() : this.#w();
   }
+
   #f() {
-    if (this.#a) clearTimeout(this.#a);
-    this.#a = setTimeout(this.resize.bind(this), 100);
+    this.#isResizing = true;
+    if (this.#a) window.clearTimeout(this.#a);
+    this.resize();
+    this.#a = window.setTimeout(() => {
+      this.#isResizing = false;
+      this.#applyFinalResize();
+    }, 150);
   }
+
   resize() {
-    let e, t;
+    let eW, eH;
     if (this.#e.size instanceof Object) {
-      e = this.#e.size.width;
-      t = this.#e.size.height;
+      eW = this.#e.size.width;
+      eH = this.#e.size.height;
     } else if (this.#e.size === "parent" && this.canvas.parentNode) {
-      e = this.canvas.parentNode.offsetWidth;
-      t = this.canvas.parentNode.offsetHeight;
+      const p = this.canvas.parentNode;
+      eW = p.offsetWidth;
+      eH = p.offsetHeight;
     } else {
-      e = window.innerWidth;
-      t = window.innerHeight;
+      eW = window.innerWidth;
+      eH = window.innerHeight;
     }
-    this.size.width = e;
-    this.size.height = t;
-    this.size.ratio = e / t;
-    this.#x();
-    this.#b();
+    this.size.width = eW;
+    this.size.height = eH;
+    this.size.ratio = eW / eH;
+    this.#targetW = eW;
+    this.#targetH = eH;
+    this.#x(this.#targetW, this.#targetH);
+    this.#b(true);
     this.onAfterResize(this.size);
   }
-  #x() {
-    this.camera.aspect = this.size.width / this.size.height;
+
+  #x(w = this.size.width, h = this.size.height) {
+    this.camera.aspect = w / h;
     if (this.camera.isPerspectiveCamera && this.cameraFov) {
       if (this.cameraMinAspect && this.camera.aspect < this.cameraMinAspect) {
         this.#A(this.cameraMinAspect);
@@ -163,44 +210,120 @@ class x {
     this.camera.updateProjectionMatrix();
     this.updateWorldSize();
   }
-  #A(e) {
-    const t =
-      Math.tan(o.degToRad(this.cameraFov / 2)) / (this.camera.aspect / e);
-    this.camera.fov = 2 * o.radToDeg(Math.atan(t));
+
+  #A(ea) {
+    const tV =
+      Math.tan(o.degToRad(this.cameraFov / 2)) / (this.camera.aspect / ea);
+    this.camera.fov = 2 * o.radToDeg(Math.atan(tV));
   }
+
   updateWorldSize() {
-    if (this.camera.isPerspectiveCamera) {
-      const e = (this.camera.fov * Math.PI) / 180;
-      this.size.wHeight = 2 * Math.tan(e / 2) * this.camera.position.length();
+    const cam = this.camera;
+    if (cam.isPerspectiveCamera) {
+      const eF = (this.camera.fov * Math.PI) / 180;
+      this.size.wHeight = 2 * Math.tan(eF / 2) * this.camera.position.length();
       this.size.wWidth = this.size.wHeight * this.camera.aspect;
-    } else if (this.camera.isOrthographicCamera) {
-      this.size.wHeight = this.camera.top - this.camera.bottom;
-      this.size.wWidth = this.camera.right - this.camera.left;
+    } else if (cam.isOrthographicCamera) {
+      this.size.wHeight = cam.top - cam.bottom;
+      this.size.wWidth = cam.right - cam.left;
     }
   }
-  #b() {
-    this.renderer.setSize(this.size.width, this.size.height);
-    this.#t?.setSize(this.size.width, this.size.height);
-    let e = window.devicePixelRatio;
-    if (this.maxPixelRatio && e > this.maxPixelRatio) e = this.maxPixelRatio;
-    else if (this.minPixelRatio && e < this.minPixelRatio)
-      e = this.minPixelRatio;
-    this.renderer.setPixelRatio(e);
-    this.size.pixelRatio = e;
+
+  #b(soft = false) {
+    this.#t?.setSize?.(this.size.width, this.size.height);
+    let dpr = window.devicePixelRatio || 1;
+    if (this.maxPixelRatio && dpr > this.maxPixelRatio)
+      dpr = this.maxPixelRatio;
+    else if (this.minPixelRatio && dpr < this.minPixelRatio)
+      dpr = this.minPixelRatio;
+    if (this.deferDPRDuringResize && this.#isResizing) {
+      if (this.#frozenDPR == null) {
+        const current = this.renderer.getPixelRatio();
+        this.#frozenDPR = current || dpr;
+      }
+    } else {
+      this.#frozenDPR = null;
+      this.renderer.setPixelRatio(dpr);
+      this.size.pixelRatio = dpr;
+    }
+    if (!soft || this.#curW === 0 || this.#curH === 0) {
+      this.#curW =
+        this.renderer.domElement.width ||
+        Math.max(
+          1,
+          Math.floor(this.size.width * (this.renderer.getPixelRatio() || 1))
+        );
+      this.#curH =
+        this.renderer.domElement.height ||
+        Math.max(
+          1,
+          Math.floor(this.size.height * (this.renderer.getPixelRatio() || 1))
+        );
+    }
   }
+
+  _effectiveDPR() {
+    const base =
+      this.#frozenDPR != null ? this.#frozenDPR : this.renderer.getPixelRatio();
+    return base || 1;
+  }
+
+  #applySmoothResizeStep() {
+    if (!this.smoothResize) return;
+    const effDPR = this._effectiveDPR();
+    const targetW = Math.max(1, Math.floor(this.#targetW * effDPR));
+    const targetH = Math.max(1, Math.floor(this.#targetH * effDPR));
+    const lerp = this.resizeLerp;
+    this.#curW = Math.round(this.#curW + (targetW - this.#curW) * lerp);
+    this.#curH = Math.round(this.#curH + (targetH - this.#curH) * lerp);
+    if (Math.abs(this.#curW - targetW) <= 2) this.#curW = targetW;
+    if (Math.abs(this.#curH - targetH) <= 2) this.#curH = targetH;
+    const bw = this.renderer.domElement.width;
+    const bh = this.renderer.domElement.height;
+    if (bw !== this.#curW || bh !== this.#curH) {
+      this.renderer.setSize(this.#curW, this.#curH, false);
+    }
+  }
+
+  #applyFinalResize() {
+    if (this.#frozenDPR != null) {
+      let dpr = window.devicePixelRatio || 1;
+      if (this.maxPixelRatio && dpr > this.maxPixelRatio)
+        dpr = this.maxPixelRatio;
+      else if (this.minPixelRatio && dpr < this.minPixelRatio)
+        dpr = this.minPixelRatio;
+      this.renderer.setPixelRatio(dpr);
+      this.size.pixelRatio = dpr;
+      this.#frozenDPR = null;
+    }
+    const finalW = Math.max(
+      1,
+      Math.floor(this.#targetW * (this.renderer.getPixelRatio() || 1))
+    );
+    const finalH = Math.max(
+      1,
+      Math.floor(this.#targetH * (this.renderer.getPixelRatio() || 1))
+    );
+    this.#curW = finalW;
+    this.#curH = finalH;
+    this.renderer.setSize(finalW, finalH, false);
+  }
+
   get postprocessing() {
     return this.#t;
   }
-  set postprocessing(e) {
-    this.#t = e;
-    this.render = e.render.bind(e);
+  set postprocessing(ea) {
+    this.#t = ea;
+    this.render = ea.render.bind(ea);
   }
+
   #w() {
     if (this.#n) return;
     const animate = () => {
       this.#l = requestAnimationFrame(animate);
       this.#h.delta = this.#c.getDelta();
       this.#h.elapsed += this.#h.delta;
+      this.#applySmoothResizeStep();
       this.onBeforeRender(this.#h);
       this.render();
       this.onAfterRender(this.#h);
@@ -209,6 +332,7 @@ class x {
     this.#c.start();
     animate();
   }
+
   #z() {
     if (this.#n) {
       cancelAnimationFrame(this.#l);
@@ -216,40 +340,40 @@ class x {
       this.#c.stop();
     }
   }
+
   #i() {
     this.renderer.render(this.scene, this.camera);
   }
+
   clear() {
     this.scene.traverse((e) => {
-      if (e.isMesh && typeof e.material === "object" && e.material !== null) {
-        Object.keys(e.material).forEach((t) => {
-          const i = e.material[t];
-          if (
-            i !== null &&
-            typeof i === "object" &&
-            typeof i.dispose === "function"
-          )
-            i.dispose();
-        });
-        e.material.dispose();
-        e.geometry.dispose();
+      if (e.isMesh && e.material) {
+        for (const k of Object.keys(e.material)) {
+          const v = e.material[k];
+          if (v && typeof v === "object" && typeof v.dispose === "function")
+            v.dispose();
+        }
+        e.material.dispose?.();
+        e.geometry?.dispose?.();
       }
     });
     this.scene.clear();
   }
+
   dispose() {
     this.#y();
     this.#z();
     this.clear();
-    this.#t?.dispose();
+    this.#t?.dispose?.();
     this.renderer.dispose();
     this.isDisposed = true;
   }
 }
 
-const b = new Map(),
-  A = new r();
+const b = new Map();
+const A = new r();
 let R = false;
+
 function S(e) {
   const t = {
     position: new r(),
@@ -262,13 +386,13 @@ function S(e) {
     onLeave() {},
     ...e,
   };
-  (function (e, t) {
-    if (!b.has(e)) {
-      b.set(e, t);
+  (function (el, cfg) {
+    if (!b.has(el)) {
+      b.set(el, cfg);
       if (!R) {
-        document.body.addEventListener("pointermove", M);
-        document.body.addEventListener("pointerleave", L);
-        document.body.addEventListener("click", C);
+        document.body.addEventListener("pointermove", M, { passive: true });
+        document.body.addEventListener("pointerleave", L, { passive: true });
+        document.body.addEventListener("click", C, { passive: true });
         document.body.addEventListener("touchstart", TouchStart, {
           passive: true,
         });
@@ -284,8 +408,8 @@ function S(e) {
     }
   })(e.domElement, t);
   t.dispose = () => {
-    const t = e.domElement;
-    b.delete(t);
+    const el = e.domElement;
+    b.delete(el);
     if (b.size === 0) {
       document.body.removeEventListener("pointermove", M);
       document.body.removeEventListener("pointerleave", L);
@@ -395,8 +519,8 @@ function P(e, t) {
 }
 function D(e) {
   const { x: t, y: i } = A;
-  const { left: s, top: n, width: o, height: r } = e;
-  return t >= s && t <= s + o && i >= n && i <= n + r;
+  const { left: s, top: n, width: oW, height: oH } = e;
+  return t >= s && t <= s + oW && i >= n && i <= n + oH;
 }
 
 const { randFloat: k, randFloatSpread: E } = o;
@@ -458,10 +582,9 @@ class W {
     const base = 3 * idx;
     const radius = n[idx];
     const x = k(-Math.min(1, t.maxX - radius), Math.min(1, t.maxX - radius));
-    const spawnY = 0;
     const z = E(2 * t.maxZ);
     s[base] = x;
-    s[base + 1] = spawnY;
+    s[base + 1] = 0;
     s[base + 2] = z;
     v[base] = 0;
     v[base + 1] = -0.02;
@@ -481,15 +604,15 @@ class W {
       sizeData: n,
       velocityData: o,
     } = this;
-    let r = 0;
+    let rStart = 0;
     if (t.controlSphere0) {
-      r = 1;
+      rStart = 1;
       F.fromArray(s, 0);
       F.lerp(i, 0.1).toArray(s, 0);
       V.set(0, 0, 0).toArray(o, 0);
     }
     const elapsed = e.elapsed ?? 0;
-    for (let idx = Math.max(r, 1); idx < t.count; idx++) {
+    for (let idx = Math.max(rStart, 1); idx < t.count; idx++) {
       if (!this.activated[idx] && elapsed >= this.birthTimes[idx]) {
         switch (t.spawnOrigin) {
           case "top":
@@ -498,14 +621,13 @@ class W {
           case "center":
             this.#activateAtCenter(idx);
             break;
-          case "random":
           default:
             this.activated[idx] = 1;
             break;
         }
       }
     }
-    for (let idx = r; idx < t.count; idx++) {
+    for (let idx = rStart; idx < t.count; idx++) {
       if (!this.activated[idx]) continue;
       const base = 3 * idx;
       I.fromArray(s, base);
@@ -517,7 +639,7 @@ class W {
       I.toArray(s, base);
       B.toArray(o, base);
     }
-    for (let idx = r; idx < t.count; idx++) {
+    for (let idx = rStart; idx < t.count; idx++) {
       if (!this.activated[idx]) continue;
       const base = 3 * idx;
       I.fromArray(s, base);
@@ -605,19 +727,19 @@ class Y extends c {
     this.onBeforeCompile = (e) => {
       Object.assign(e.uniforms, this.uniforms);
       e.fragmentShader =
-        "\n        uniform float thicknessPower;\n        uniform float thicknessScale;\n        uniform float thicknessDistortion;\n        uniform float thicknessAmbient;\n        uniform float thicknessAttenuation;\n      " +
+        "\nuniform float thicknessPower;\nuniform float thicknessScale;\nuniform float thicknessDistortion;\nuniform float thicknessAmbient;\nuniform float thicknessAttenuation;\n" +
         e.fragmentShader;
       e.fragmentShader = e.fragmentShader.replace(
         "void main() {",
-        "\n        void RE_Direct_Scattering(const in IncidentLight directLight, const in vec2 uv, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, inout ReflectedLight reflectedLight) {\n          vec3 scatteringHalf = normalize(directLight.direction + (geometryNormal * thicknessDistortion));\n          float scatteringDot = pow(saturate(dot(geometryViewDir, -scatteringHalf)), thicknessPower) * thicknessScale;\n          #ifdef USE_COLOR\n            vec3 scatteringIllu = (scatteringDot + thicknessAmbient) * vColor;\n          #else\n            vec3 scatteringIllu = (scatteringDot + thicknessAmbient) * diffuse;\n          #endif\n          reflectedLight.directDiffuse += scatteringIllu * thicknessAttenuation * directLight.color;\n        }\n\n        void main() {\n      "
+        "\nvoid RE_Direct_Scattering(const in IncidentLight directLight, const in vec2 uv, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, inout ReflectedLight reflectedLight) {\n  vec3 scatteringHalf = normalize(directLight.direction + (geometryNormal * thicknessDistortion));\n  float scatteringDot = pow(saturate(dot(geometryViewDir, -scatteringHalf)), thicknessPower) * thicknessScale;\n  #ifdef USE_COLOR\n    vec3 scatteringIllu = (scatteringDot + thicknessAmbient) * vColor;\n  #else\n    vec3 scatteringIllu = (scatteringDot + thicknessAmbient) * diffuse;\n  #endif\n  reflectedLight.directDiffuse += scatteringIllu * thicknessAttenuation * directLight.color;\n}\n\nvoid main() {\n"
       );
-      const t = h.lights_fragment_begin.replaceAll(
+      const tFrag = h.lights_fragment_begin.replaceAll(
         "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );",
-        "\n          RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n          RE_Direct_Scattering(directLight, vUv, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, reflectedLight);\n        "
+        "\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\nRE_Direct_Scattering(directLight, vUv, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, reflectedLight);\n"
       );
       e.fragmentShader = e.fragmentShader.replace(
         "#include <lights_fragment_begin>",
-        t
+        tFrag
       );
       if (this.onBeforeCompile2) this.onBeforeCompile2(e);
     };
@@ -627,17 +749,17 @@ class Y extends c {
 const X = {
   count: 200,
   colors: [0, 0, 0],
-  ambientColor: 16777215,
+  ambientColor: 15066597,
   ambientIntensity: 1,
-  lightIntensity: 200,
+  lightIntensity: 1,
   materialParams: {
     metalness: 0.5,
-    roughness: 0.5,
+    roughness: 1,
     clearcoat: 1,
     clearcoatRoughness: 0.15,
   },
-  minSize: 0.5,
-  maxSize: 1,
+  minSize: 0.4,
+  maxSize: 0.8,
   size0: 1,
   gravity: 0.5,
   friction: 0.9975,
@@ -648,29 +770,51 @@ const X = {
   maxZ: 2,
   controlSphere0: false,
   followCursor: true,
-  spawnPerSecond: 40,
+  spawnPerSecond: 30,
   spawnOrigin: "center",
   spawnOvershoot: 2,
   verticalCap: true,
+  fadeIn: 0.6,
+  lightRampIn: 0.5,
 };
 
 const U = new m();
 
 class Z extends d {
   constructor(e, t = {}) {
-    const i = { ...X, ...t };
-    const s = new z();
+    const iCfg = { ...X, ...t };
+    const envScene = new z();
     const pm = new p(e, 0.04);
-    const n = pm.fromScene(s).texture;
+    const nTex = pm.fromScene(envScene).texture;
     pm.dispose();
-    const o = new g();
-    const r = new Y({ envMap: n, ...i.materialParams });
-    r.envMapRotation.x = -Math.PI / 2;
-    super(o, r, i.count);
-    this.config = i;
-    this.physics = new W(i);
+    const oGeo = new g();
+    const rMat = new Y({ envMap: nTex, ...iCfg.materialParams });
+    rMat.transparent = true;
+    rMat.depthWrite = true;
+    super(oGeo, rMat, iCfg.count);
+    this.config = iCfg;
+    this.physics = new W(iCfg);
+    this.instanceFade = new q(new Float32Array(this.count).fill(0), 1);
+    this.geometry.setAttribute("instanceFade", this.instanceFade);
+    rMat.onBeforeCompile2 = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "void main() {",
+        "attribute float instanceFade;\nvarying float vFade;\nvoid main() {\n  vFade = instanceFade;"
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "void main() {",
+        "varying float vFade;\nvoid main() {"
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <output_fragment>",
+        "diffuseColor.a *= vFade;\n#include <output_fragment>"
+      );
+    };
     this.#S();
-    this.setColors(i.colors);
+    this.setColors(iCfg.colors);
+    this._startTime = null;
+    this._baseLightIntensity = iCfg.lightIntensity;
+    this.light.intensity = 0;
   }
   #S() {
     this.ambientLight = new f(
@@ -683,25 +827,25 @@ class Z extends d {
   }
   setColors(e) {
     if (Array.isArray(e) && e.length > 1) {
-      const t = (function (e) {
-        let t, i;
-        function setColors(e) {
-          t = e;
-          i = [];
-          t.forEach((col) => {
-            i.push(new l(col));
-          });
+      const t = (function (arr) {
+        let colors = arr;
+        let cache = [];
+        function setColors(ea) {
+          colors = ea;
+          cache = [];
+          colors.forEach((col) => cache.push(new l(col)));
         }
-        setColors(e);
+        setColors(arr);
         return {
           setColors,
           getColorAt: function (ratio, out = new l()) {
-            const scaled = Math.max(0, Math.min(1, ratio)) * (t.length - 1);
+            const scaled =
+              Math.max(0, Math.min(1, ratio)) * (colors.length - 1);
             const idx = Math.floor(scaled);
-            const start = i[idx];
-            if (idx >= t.length - 1) return start.clone();
+            const start = cache[idx];
+            if (idx >= colors.length - 1) return start.clone();
             const alpha = scaled - idx;
-            const end = i[idx + 1];
+            const end = cache[idx + 1];
             out.r = start.r + alpha * (end.r - start.r);
             out.g = start.g + alpha * (end.g - start.g);
             out.b = start.b + alpha * (end.b - start.b);
@@ -718,54 +862,74 @@ class Z extends d {
   }
   update(e) {
     this.physics.update(e);
+    if (this._startTime === null) this._startTime = e.elapsed ?? 0;
+    const { fadeIn, lightRampIn } = this.config;
+    const lightT = clamp01(
+      ((e.elapsed ?? 0) - this._startTime) / Math.max(0.0001, lightRampIn)
+    );
+    this.light.intensity = this._baseLightIntensity * easeOutSine(lightT);
     for (let idx = 0; idx < this.count; idx++) {
       U.position.fromArray(this.physics.positionData, 3 * idx);
+      let fade = 0;
+      let s = 0;
       if (idx === 0 && this.config.followCursor === false) {
-        U.scale.setScalar(0);
+        fade = 0;
+        s = 0;
       } else if (this.physics.activated[idx]) {
-        U.scale.setScalar(this.physics.sizeData[idx]);
+        const bornAt = this.physics.birthTimes[idx];
+        const age = (e.elapsed ?? 0) - bornAt;
+        const t = fadeIn > 0 ? clamp01(age / fadeIn) : 1;
+        const kScale = easeOutBack(t, 1.2);
+        const kAlpha = easeOutCubic(t);
+        const target = this.physics.sizeData[idx];
+        s = target * kScale;
+        fade = kAlpha;
       } else {
-        U.scale.setScalar(0);
+        fade = 0;
+        s = 0;
       }
+      U.scale.setScalar(s);
       U.updateMatrix();
       this.setMatrixAt(idx, U.matrix);
+      this.instanceFade.setX(idx, fade);
       if (idx === 0) this.light.position.copy(U.position);
     }
     this.instanceMatrix.needsUpdate = true;
+    this.instanceFade.needsUpdate = true;
   }
 }
 
 function createBallpit(e, t = {}) {
-  const i = new x({
+  const iInst = new x({
     canvas: e,
     size: "parent",
     rendererOptions: { antialias: true, alpha: true },
   });
-  let s;
-  i.renderer.toneMapping = v;
-  i.camera.position.set(0, 0, 20);
-  i.camera.lookAt(0, 0, 0);
-  i.cameraMaxAspect = 1.5;
-  i.resize();
+  let sInst;
+  iInst.renderer.toneMapping = v;
+  iInst.camera.position.set(0, 0, 20);
+  iInst.camera.lookAt(0, 0, 0);
+  iInst.cameraMaxAspect = 1.5;
+  iInst.resize();
   initialize(t);
-  const n = new y();
-  const o = new w(new a(0, 0, 1), 0);
-  const r = new a();
-  let c = false;
+  const nCaster = new y();
+  const oPlane = new w(new a(0, 0, 1), 0);
+  const rHit = new a();
+  let paused = false;
   e.style.touchAction = "pan-y";
   e.style.userSelect = "none";
   e.style.webkitUserSelect = "none";
-  const h = S({
+  const hPtr = S({
     domElement: e,
     onMove() {
-      n.setFromCamera(h.nPosition, i.camera);
-      i.camera.getWorldDirection(o.normal);
-      n.ray.intersectPlane(o, r);
-      s.physics.center.copy(r);
-      s.config.controlSphere0 = true;
+      nCaster.setFromCamera(hPtr.nPosition, iInst.camera);
+      iInst.camera.getWorldDirection(oPlane.normal);
+      nCaster.ray.intersectPlane(oPlane, rHit);
+      sInst.physics.center.copy(rHit);
+      sInst.config.controlSphere0 = true;
     },
     onLeave() {
-      s.config.controlSphere0 = false;
+      sInst.config.controlSphere0 = false;
     },
   });
   function initialize(cfg) {
@@ -773,34 +937,34 @@ function createBallpit(e, t = {}) {
     if (typeof mapped.spawnFromTop === "boolean" && !mapped.spawnOrigin) {
       mapped.spawnOrigin = mapped.spawnFromTop ? "top" : "center";
     }
-    if (s) {
-      i.clear();
-      i.scene.remove(s);
+    if (sInst) {
+      iInst.clear();
+      iInst.scene.remove(sInst);
     }
-    s = new Z(i.renderer, mapped);
-    i.scene.add(s);
+    sInst = new Z(iInst.renderer, mapped);
+    iInst.scene.add(sInst);
   }
-  i.onBeforeRender = (e) => {
-    if (!c) s.update(e);
+  iInst.onBeforeRender = (e) => {
+    if (!paused) sInst.update(e);
   };
-  i.onAfterResize = (e) => {
-    s.config.maxX = e.wWidth / 2;
-    s.config.maxY = e.wHeight / 2;
+  iInst.onAfterResize = (e) => {
+    sInst.config.maxX = e.wWidth / 2;
+    sInst.config.maxY = e.wHeight / 2;
   };
   return {
-    three: i,
+    three: iInst,
     get spheres() {
-      return s;
+      return sInst;
     },
     setCount(eCount) {
-      initialize({ ...s.config, count: eCount });
+      initialize({ ...sInst.config, count: eCount });
     },
     togglePause() {
-      c = !c;
+      paused = !paused;
     },
     dispose() {
-      h.dispose();
-      i.dispose();
+      hPtr.dispose();
+      iInst.dispose();
     },
   };
 }
@@ -809,12 +973,15 @@ const Ballpit = ({
   className = "",
   followCursor = true,
   count = 200,
-  spawnPerSecond = 40,
+  spawnPerSecond = 30,
   spawnFromTop = true,
+  fadeIn = 0.6,
+  lightRampIn = 0.5,
   ...props
 }) => {
   const canvasRef = useRef(null);
   const spheresInstanceRef = useRef(null);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -823,19 +990,22 @@ const Ballpit = ({
       count,
       spawnPerSecond,
       spawnFromTop,
+      fadeIn,
+      lightRampIn,
       ...props,
     });
     return () => {
-      if (spheresInstanceRef.current) {
-        spheresInstanceRef.current.dispose();
-      }
+      spheresInstanceRef.current?.dispose?.();
+      spheresInstanceRef.current = null;
     };
   }, []);
+
   useEffect(() => {
     if (spheresInstanceRef.current && typeof count === "number") {
       spheresInstanceRef.current.setCount(count);
     }
   }, [count]);
+
   return (
     <canvas
       className={className}
