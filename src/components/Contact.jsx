@@ -6,8 +6,14 @@ export default function Contact() {
       </div>
       <div className="main-content-container gap">
         <div>
-          <h1 className="bold-header">Address</h1>
-          <p>The Woodlands, TX</p>
+          <h1 className="bold-header">Calendly</h1>
+          <a
+            href="https://calendly.com/josephflec/30min"
+            target="_blank"
+            id="calendly-link"
+          >
+            Let's meet!
+          </a>
         </div>
         <div>
           <h1 className="bold-header">Email</h1>

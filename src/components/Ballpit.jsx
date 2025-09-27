@@ -56,11 +56,17 @@ class x {
   #c = new e();
   #h = { elapsed: 0, delta: 0 };
   #l;
+  #onResize;
+  #onVisibility;
+  #onIntersect;
   constructor(e) {
     this.#e = { ...e };
     this.#m();
     this.#d();
     this.#p();
+    this.#onResize = this.#f.bind(this);
+    this.#onVisibility = this.#v.bind(this);
+    this.#onIntersect = this.#u.bind(this);
     this.resize();
     this.#g();
   }
@@ -77,7 +83,7 @@ class x {
     } else if (this.#e.id) {
       this.canvas = document.getElementById(this.#e.id);
     } else {
-      console.error("Three: Missing canvas or id parameter");
+      throw new Error("Three: Missing canvas or id parameter");
     }
     this.canvas.style.display = "block";
     const e = {
@@ -90,34 +96,32 @@ class x {
   }
   #g() {
     if (!(this.#e.size instanceof Object)) {
-      window.addEventListener("resize", this.#f.bind(this));
+      window.addEventListener("resize", this.#onResize);
       if (this.#e.size === "parent" && this.canvas.parentNode) {
-        this.#r = new ResizeObserver(this.#f.bind(this));
+        this.#r = new ResizeObserver(this.#onResize);
         this.#r.observe(this.canvas.parentNode);
       }
     }
-    this.#o = new IntersectionObserver(this.#u.bind(this), {
+    this.#o = new IntersectionObserver(this.#onIntersect, {
       root: null,
       rootMargin: "0px",
       threshold: 0,
     });
     this.#o.observe(this.canvas);
-    document.addEventListener("visibilitychange", this.#v.bind(this));
+    document.addEventListener("visibilitychange", this.#onVisibility);
   }
   #y() {
-    window.removeEventListener("resize", this.#f.bind(this));
+    window.removeEventListener("resize", this.#onResize);
     this.#r?.disconnect();
     this.#o?.disconnect();
-    document.removeEventListener("visibilitychange", this.#v.bind(this));
+    document.removeEventListener("visibilitychange", this.#onVisibility);
   }
   #u(e) {
     this.#s = e[0].isIntersecting;
     this.#s ? this.#w() : this.#z();
   }
   #v() {
-    if (this.#s) {
-      document.hidden ? this.#z() : this.#w();
-    }
+    if (this.#s) document.hidden ? this.#z() : this.#w();
   }
   #f() {
     if (this.#a) clearTimeout(this.#a);
@@ -178,11 +182,9 @@ class x {
     this.renderer.setSize(this.size.width, this.size.height);
     this.#t?.setSize(this.size.width, this.size.height);
     let e = window.devicePixelRatio;
-    if (this.maxPixelRatio && e > this.maxPixelRatio) {
-      e = this.maxPixelRatio;
-    } else if (this.minPixelRatio && e < this.minPixelRatio) {
+    if (this.maxPixelRatio && e > this.maxPixelRatio) e = this.maxPixelRatio;
+    else if (this.minPixelRatio && e < this.minPixelRatio)
       e = this.minPixelRatio;
-    }
     this.renderer.setPixelRatio(e);
     this.size.pixelRatio = e;
   }
@@ -226,9 +228,8 @@ class x {
             i !== null &&
             typeof i === "object" &&
             typeof i.dispose === "function"
-          ) {
+          )
             i.dispose();
-          }
         });
         e.material.dispose();
         e.geometry.dispose();
@@ -268,21 +269,16 @@ function S(e) {
         document.body.addEventListener("pointermove", M);
         document.body.addEventListener("pointerleave", L);
         document.body.addEventListener("click", C);
-
-        // Make touch listeners passive so scrolling isn't blocked
         document.body.addEventListener("touchstart", TouchStart, {
           passive: true,
         });
         document.body.addEventListener("touchmove", TouchMove, {
           passive: true,
         });
-        document.body.addEventListener("touchend", TouchEnd, {
-          passive: true,
-        });
+        document.body.addEventListener("touchend", TouchEnd, { passive: true });
         document.body.addEventListener("touchcancel", TouchEnd, {
           passive: true,
         });
-
         R = true;
       }
     }
@@ -294,24 +290,20 @@ function S(e) {
       document.body.removeEventListener("pointermove", M);
       document.body.removeEventListener("pointerleave", L);
       document.body.removeEventListener("click", C);
-
       document.body.removeEventListener("touchstart", TouchStart);
       document.body.removeEventListener("touchmove", TouchMove);
       document.body.removeEventListener("touchend", TouchEnd);
       document.body.removeEventListener("touchcancel", TouchEnd);
-
       R = false;
     }
   };
   return t;
 }
-
 function M(e) {
   A.x = e.clientX;
   A.y = e.clientY;
   processInteraction();
 }
-
 function processInteraction() {
   for (const [elem, t] of b) {
     const i = elem.getBoundingClientRect();
@@ -328,7 +320,6 @@ function processInteraction() {
     }
   }
 }
-
 function C(e) {
   A.x = e.clientX;
   A.y = e.clientY;
@@ -338,7 +329,6 @@ function C(e) {
     if (D(i)) t.onClick(t);
   }
 }
-
 function L() {
   for (const t of b.values()) {
     if (t.hover) {
@@ -347,13 +337,10 @@ function L() {
     }
   }
 }
-
 function TouchStart(e) {
   if (e.touches.length > 0) {
-    // no preventDefault, allow page scroll
     A.x = e.touches[0].clientX;
     A.y = e.touches[0].clientY;
-
     for (const [elem, t] of b) {
       const rect = elem.getBoundingClientRect();
       if (D(rect)) {
@@ -368,17 +355,13 @@ function TouchStart(e) {
     }
   }
 }
-
 function TouchMove(e) {
   if (e.touches.length > 0) {
-    // no preventDefault, allow page scroll
     A.x = e.touches[0].clientX;
     A.y = e.touches[0].clientY;
-
     for (const [elem, t] of b) {
       const rect = elem.getBoundingClientRect();
       P(t, rect);
-
       if (D(rect)) {
         if (!t.hover) {
           t.hover = true;
@@ -392,7 +375,6 @@ function TouchMove(e) {
     }
   }
 }
-
 function TouchEnd() {
   for (const [, t] of b) {
     if (t.touching) {
@@ -404,7 +386,6 @@ function TouchEnd() {
     }
   }
 }
-
 function P(e, t) {
   const { position: i, nPosition: s } = e;
   i.x = A.x - t.left;
@@ -437,6 +418,8 @@ class W {
     this.velocityData = new Float32Array(3 * e.count).fill(0);
     this.sizeData = new Float32Array(e.count).fill(1);
     this.center = new a();
+    this.birthTimes = new Float32Array(e.count).fill(0);
+    this.activated = new Uint8Array(e.count).fill(0);
     this.#R();
     this.setSizes();
   }
@@ -449,13 +432,46 @@ class W {
       t[s + 1] = E(2 * e.maxY);
       t[s + 2] = E(2 * e.maxZ);
     }
+    this.activated[0] = 1;
+    this.birthTimes[0] = 0;
+    const rate = Math.max(1, e.spawnPerSecond || 40);
+    for (let i = 1; i < e.count; i++) this.birthTimes[i] = i / rate;
+  }
+  #activateAtTop(idx) {
+    const { config: t, positionData: s, velocityData: v, sizeData: n } = this;
+    const base = 3 * idx;
+    const radius = n[idx];
+    const x = k(-(t.maxX - radius), t.maxX - radius);
+    const overshoot = Math.max(radius * 1.5, t.spawnOvershoot ?? 2);
+    const spawnY = t.maxY + radius + overshoot;
+    const z = E(2 * t.maxZ);
+    s[base] = x;
+    s[base + 1] = spawnY;
+    s[base + 2] = z;
+    v[base] = 0;
+    v[base + 1] = 0;
+    v[base + 2] = 0;
+    this.activated[idx] = 1;
+  }
+  #activateAtCenter(idx) {
+    const { config: t, positionData: s, velocityData: v, sizeData: n } = this;
+    const base = 3 * idx;
+    const radius = n[idx];
+    const x = k(-Math.min(1, t.maxX - radius), Math.min(1, t.maxX - radius));
+    const spawnY = 0;
+    const z = E(2 * t.maxZ);
+    s[base] = x;
+    s[base + 1] = spawnY;
+    s[base + 2] = z;
+    v[base] = 0;
+    v[base + 1] = -0.02;
+    v[base + 2] = 0;
+    this.activated[idx] = 1;
   }
   setSizes() {
     const { config: e, sizeData: t } = this;
     t[0] = e.size0;
-    for (let i = 1; i < e.count; i++) {
-      t[i] = k(e.minSize, e.maxSize);
-    }
+    for (let i = 1; i < e.count; i++) t[i] = k(e.minSize, e.maxSize);
   }
   update(e) {
     const {
@@ -472,7 +488,25 @@ class W {
       F.lerp(i, 0.1).toArray(s, 0);
       V.set(0, 0, 0).toArray(o, 0);
     }
+    const elapsed = e.elapsed ?? 0;
+    for (let idx = Math.max(r, 1); idx < t.count; idx++) {
+      if (!this.activated[idx] && elapsed >= this.birthTimes[idx]) {
+        switch (t.spawnOrigin) {
+          case "top":
+            this.#activateAtTop(idx);
+            break;
+          case "center":
+            this.#activateAtCenter(idx);
+            break;
+          case "random":
+          default:
+            this.activated[idx] = 1;
+            break;
+        }
+      }
+    }
     for (let idx = r; idx < t.count; idx++) {
+      if (!this.activated[idx]) continue;
       const base = 3 * idx;
       I.fromArray(s, base);
       B.fromArray(o, base);
@@ -484,11 +518,13 @@ class W {
       B.toArray(o, base);
     }
     for (let idx = r; idx < t.count; idx++) {
+      if (!this.activated[idx]) continue;
       const base = 3 * idx;
       I.fromArray(s, base);
       B.fromArray(o, base);
       const radius = n[idx];
       for (let jdx = idx + 1; jdx < t.count; jdx++) {
+        if (!this.activated[jdx]) continue;
         const otherBase = 3 * jdx;
         O.fromArray(s, otherBase);
         N.fromArray(o, otherBase);
@@ -534,9 +570,15 @@ class W {
           I.y = Math.sign(I.y) * (t.maxY - radius);
           B.y = -B.y * t.wallBounce;
         }
-      } else if (I.y - radius < -t.maxY) {
-        I.y = -t.maxY + radius;
-        B.y = -B.y * t.wallBounce;
+      } else {
+        if (t.verticalCap && I.y + radius > t.maxY) {
+          I.y = t.maxY - radius;
+          B.y = -B.y * t.wallBounce;
+        }
+        if (I.y - radius < -t.maxY) {
+          I.y = -t.maxY + radius;
+          B.y = -B.y * t.wallBounce;
+        }
       }
       const maxBoundary = Math.max(t.maxZ, t.maxSize);
       if (Math.abs(I.z) + radius > maxBoundary) {
@@ -606,6 +648,10 @@ const X = {
   maxZ: 2,
   controlSphere0: false,
   followCursor: true,
+  spawnPerSecond: 40,
+  spawnOrigin: "center",
+  spawnOvershoot: 2,
+  verticalCap: true,
 };
 
 const U = new m();
@@ -614,7 +660,9 @@ class Z extends d {
   constructor(e, t = {}) {
     const i = { ...X, ...t };
     const s = new z();
-    const n = new p(e, 0.04).fromScene(s).texture;
+    const pm = new p(e, 0.04);
+    const n = pm.fromScene(s).texture;
+    pm.dispose();
     const o = new g();
     const r = new Y({ envMap: n, ...i.materialParams });
     r.envMapRotation.x = -Math.PI / 2;
@@ -663,9 +711,7 @@ class Z extends d {
       })(e);
       for (let idx = 0; idx < this.count; idx++) {
         this.setColorAt(idx, t.getColorAt(idx / this.count));
-        if (idx === 0) {
-          this.light.color.copy(t.getColorAt(idx / this.count));
-        }
+        if (idx === 0) this.light.color.copy(t.getColorAt(idx / this.count));
       }
       this.instanceColor.needsUpdate = true;
     }
@@ -676,8 +722,10 @@ class Z extends d {
       U.position.fromArray(this.physics.positionData, 3 * idx);
       if (idx === 0 && this.config.followCursor === false) {
         U.scale.setScalar(0);
-      } else {
+      } else if (this.physics.activated[idx]) {
         U.scale.setScalar(this.physics.sizeData[idx]);
+      } else {
+        U.scale.setScalar(0);
       }
       U.updateMatrix();
       this.setMatrixAt(idx, U.matrix);
@@ -691,11 +739,10 @@ function createBallpit(e, t = {}) {
   const i = new x({
     canvas: e,
     size: "parent",
-    rendererOptions: { antialias: true, alpha: false },
+    rendererOptions: { antialias: true, alpha: true },
   });
   let s;
   i.renderer.toneMapping = v;
-  i.renderer.setClearColor(0xf0f0f0, 1); // hex = rgb(240, 240, 240), alpha=1
   i.camera.position.set(0, 0, 20);
   i.camera.lookAt(0, 0, 0);
   i.cameraMaxAspect = 1.5;
@@ -705,12 +752,9 @@ function createBallpit(e, t = {}) {
   const o = new w(new a(0, 0, 1), 0);
   const r = new a();
   let c = false;
-
-  // Allow vertical page scroll on mobile
   e.style.touchAction = "pan-y";
   e.style.userSelect = "none";
   e.style.webkitUserSelect = "none";
-
   const h = S({
     domElement: e,
     onMove() {
@@ -724,12 +768,16 @@ function createBallpit(e, t = {}) {
       s.config.controlSphere0 = false;
     },
   });
-  function initialize(e) {
+  function initialize(cfg) {
+    const mapped = { ...cfg };
+    if (typeof mapped.spawnFromTop === "boolean" && !mapped.spawnOrigin) {
+      mapped.spawnOrigin = mapped.spawnFromTop ? "top" : "center";
+    }
     if (s) {
       i.clear();
       i.scene.remove(s);
     }
-    s = new Z(i.renderer, e);
+    s = new Z(i.renderer, mapped);
     i.scene.add(s);
   }
   i.onBeforeRender = (e) => {
@@ -744,8 +792,8 @@ function createBallpit(e, t = {}) {
     get spheres() {
       return s;
     },
-    setCount(e) {
-      initialize({ ...s.config, count: e });
+    setCount(eCount) {
+      initialize({ ...s.config, count: eCount });
     },
     togglePause() {
       c = !c;
@@ -757,27 +805,37 @@ function createBallpit(e, t = {}) {
   };
 }
 
-const Ballpit = ({ className = "", followCursor = true, ...props }) => {
+const Ballpit = ({
+  className = "",
+  followCursor = true,
+  count = 200,
+  spawnPerSecond = 40,
+  spawnFromTop = true,
+  ...props
+}) => {
   const canvasRef = useRef(null);
   const spheresInstanceRef = useRef(null);
-
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     spheresInstanceRef.current = createBallpit(canvas, {
       followCursor,
+      count,
+      spawnPerSecond,
+      spawnFromTop,
       ...props,
     });
-
     return () => {
       if (spheresInstanceRef.current) {
         spheresInstanceRef.current.dispose();
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
+  useEffect(() => {
+    if (spheresInstanceRef.current && typeof count === "number") {
+      spheresInstanceRef.current.setCount(count);
+    }
+  }, [count]);
   return (
     <canvas
       className={className}
