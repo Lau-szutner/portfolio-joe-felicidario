@@ -1,37 +1,107 @@
-body {
-  background-color: black;
+@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&family=Inter:wght@300;400;600;700;800&display=swap');
+
+/* Reset */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 100%;
+  vertical-align: baseline;
+  box-sizing: border-box;
 }
 
+article,
+aside,
+details,
+figcaption,
+figure,
+footer,
+header,
+hgroup,
+menu,
+nav,
+section {
+  display: block;
+}
+
+body {
+  line-height: 1;
+  font-family: "Inter", sans-serif;
+  background-color: rgb(240, 240, 240);
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+blockquote,
+q {
+  quotes: none;
+}
+
+blockquote::before,
+blockquote::after,
+q::before,
+q::after {
+  content: none;
+}
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+/* Typography */
+p,
+.skill-tag {
+  font-family: "Assistant", sans-serif;
+}
+
+a {
+  border-bottom: 1px solid transparent;
+  text-decoration: none;
+}
+
+a:hover {
+  border-bottom: 1px solid black;
+}
+
+/* Layout & Components */
 #app-container {
-  align-items: center;
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 
 #canvas-container {
-  height: 100vh;
-  left: 0;
-  max-height: 100%;
-  max-width: 100%;
   position: fixed;
-  top: 0;
   width: 100vw;
+  height: 100vh;
+  max-width: 100%;
+  max-height: 100%;
   z-index: 1;
 }
 
-#logo {
-  align-items: flex-start;
+#logo-container {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  justify-content: center;
-  left: 4vw;
+  justify-content: space-between;
   position: absolute;
-  top: 4vw;
+  top: 8vh;
+  width: 90vw;
+  max-width: 1000px;
+  z-index: 2;
 }
 
-#logo-name {
-  line-height: 0.75;
+#logo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
 }
 
 #logo-name h1 {
@@ -45,162 +115,126 @@ body {
 }
 
 #portfolio-container {
-  align-items: center;
   display: flex;
-  height: 100vh;
+  align-items: center;
   justify-content: center;
-  left: 0;
-  max-height: 100%;
-  max-width: 100%;
-  padding-bottom: 40px;
   position: absolute;
-  top: 0;
+  inset: 0 0 auto 0;
   width: 100vw;
+  height: 100vh;
+  padding-bottom: 40px;
   z-index: 2;
-  font-family: "Assistant", sans-serif;
-  color: white;
+  max-width: 100%;
 }
 
 #portfolio-section-container {
-  align-items: center;
-  backdrop-filter: blur(20px);
-  background: rgba(0, 0, 0, 0.233);
-  border-top-left-radius: 42px;
-  border-top-right-radius: 42px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 1000px;
   position: absolute;
-  top: 75vh;
-  -webkit-backdrop-filter: blur(20px);
+  top: 60vh;
   width: 90vw;
+  max-width: 1000px;
+  background-color: rgba(255, 255, 255, 0);
+  backdrop-filter: blur(20px);
+  border-top-left-radius: 42px;
+  border-top-right-radius: 42px;
+  box-shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
 }
 
-#skill-container {
-  display: grid;
-  gap: 24px;
-  grid-template-columns: auto auto auto auto;
-  width: 100%;
+/* Skills */
+.skill-group {
+  margin-bottom: 2rem;
 }
 
+.skill-category {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.skill-tag {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid black;
+}
+
+/* Typography helpers */
 .bold-header {
   font-size: 24px;
-  margin-bottom: 12px;
   font-weight: 800;
+  margin-bottom: 12px;
 }
 
-.bulletpoint {
+.bulletpoint,
+.education-desc,
+.skill,
+.main-content-container {
   font-size: 20px;
   font-weight: 300;
-  margin-left: 20px;
-  position: relative;
-}
-
-.bulletpoint::before {
-  content: "▹";
-  left: -20px;
-  position: absolute;
 }
 
 .bulletpoint-container {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
   margin-top: 12px;
 }
 
 .component-container {
   display: flex;
-  max-width: 100%;
   position: relative;
   width: 100vw;
-}
-
-.education-desc {
-  font-size: 20px;
-  font-weight: 300;
+  max-width: 100%;
 }
 
 .gap {
   gap: 40px;
 }
 
-.hover {
-  transform: scale(1);
-  transition: all 0.2s;
-}
-
-.hover:hover {
-  color: #c9c9c9;
-  transition: all 0.2s;
-}
-
+/* Links */
 .links-container {
   display: flex;
-  font-size: 20px;
   gap: 12px;
+  font-size: 20px;
   margin-top: 32px;
 }
 
 .links-container a {
   font-weight: 600;
+  color: black !important;
   position: relative;
-  text-decoration: none !important;
-  color: white !important;
 }
 
-.links-container a:after {
-  border-bottom: 1px solid;
-  color: #c9c9c9;
-  content: "";
-  display: inline-block;
-  height: 1em;
-  left: 0;
-  margin-top: 10px;
-  opacity: 0;
-  position: absolute;
-  transform: scale(0, 1);
-  transition: opacity 0.35s, transform 0.35s;
-  -webkit-transform: scale(0, 1);
-  -webkit-transition: opacity 0.35s, -webkit-transform 0.35s;
-  width: 100%;
-}
-
-.links-container a:hover {
-  color: #c9c9c9 !important;
-}
-
-.links-container a:hover:after {
-  opacity: 1;
-  transform: scale(1);
-  -webkit-transform: scale(1);
-}
-
+/* Content */
 .main-content-container {
-  align-items: flex-start;
   display: flex;
   flex-direction: column;
-  font-size: 20px;
-  font-weight: 300;
+  align-items: flex-start;
   justify-content: center;
-  line-height: 1.25;
-  padding: 40px;
   width: 70%;
+  padding: 40px;
+  line-height: 1.25;
 }
 
 .experience-container {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  flex-direction: column;
   gap: 36px;
 }
 
 .secondary-content-container {
-  font-size: 32px;
-  padding: 40px;
   width: 30%;
+  padding: 40px;
+  font-size: 32px;
   font-weight: 800;
 }
 
@@ -210,44 +244,21 @@ body {
   margin-bottom: 12px;
 }
 
-.skill {
-  font-size: 20px;
-  font-weight: 300;
-}
+/* Responsive */
+@media (max-width: 940px) {
 
-@media only screen and (max-width: 940px) {
-  #portfolio-section-container {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  #projects-container {
-    flex-direction: column;
-  }
-
-  #skill-container {
-    grid-template-columns: auto auto;
-  }
-
-  #skills-container {
-    flex-direction: column;
-  }
-
+  #portfolio-section-container,
+  #projects-container,
+  #skills-container,
   .component-container {
     flex-direction: column;
   }
 
+  #skill-container {
+    grid-template-columns: repeat(2, auto);
+  }
+
   .main-content-container {
-    width: calc(100% - 80px);
-  }
-
-  .projects-container-more {
-    width: calc(100% - 80px);
-  }
-}
-
-@media only screen and (min-width: 940px) {
-  #portfolio-section-container {
-    left: 4vw;
+    width: 100%;
   }
 }

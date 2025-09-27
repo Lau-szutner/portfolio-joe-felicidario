@@ -3,7 +3,7 @@ export default function Education() {
     {
       name: "App Academy",
       date: "Fall 2021",
-      desc: " Immersive full-stack software development course entailed 1000+ hours of coding. ",
+      desc: " Immersive fullstack software development course entailed 1000+ hours of coding. ",
     },
 
     {
@@ -28,7 +28,7 @@ export default function Education() {
             <div className="education-container" key={idx}>
               <h1 className="bold-header">{education.name}</h1>
               <h2 className="semibold-subheader ">{education.date}</h2>
-              <h2 className="education-desc hover">{education.desc}</h2>
+              <p className="education-desc">{education.desc}</p>
             </div>
           );
         })}
