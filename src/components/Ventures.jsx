@@ -5,7 +5,7 @@ export default function Ventures() {
       title: "Software Engineer",
       bulletpoints: [
         "Built Greenlit, a local ride-sharing platform for The Woodlands, enabling seamless booking and driver-rider matching.",
-        "Developed the web platform in React and the mobile app in React Native, ensuring consistent cross-platform experiences.",
+        "Created the web platform in React and the mobile app in React Native, ensuring consistent cross-platform experiences.",
         "Implemented real-time ride tracking, payment integration, and secure authentication.",
         "Directed product development, deployment, and strategy, establishing a scalable foundation for growth and community adoption.",
       ],

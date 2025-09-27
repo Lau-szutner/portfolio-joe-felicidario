@@ -16,7 +16,7 @@ export default function App() {
           followCursor={false}
           spawnPerSecond={20}
           spawnOrigin={"random"}
-          colors={[0x6a0dad, 0xff61a6, 0xff8c42]}
+          colors={[0x3a2f6b, 0x36669c, 0x41a0ae, 0x3ec995, 0x77f07f]}
         />
       </div>
     </div>

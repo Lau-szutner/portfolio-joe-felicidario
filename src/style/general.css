@@ -160,7 +160,7 @@ a:hover {
 }
 
 #logo-name h1 {
-  font-size: 48px;
+  font-size: 80px;
   font-weight: 800;
 }
 
@@ -299,6 +299,10 @@ a:hover {
   margin-bottom: 12px;
 }
 
+#logo p {
+  font-style: italic;
+}
+
 @media (max-width: 940px) {
 
   #portfolio-section-container,
@@ -333,6 +337,11 @@ a:hover {
   .main-content-container:last-child {
     width: 100%;
   }
+
+
+  #logo-name h1 {
+    font-size: 48px;
+  }
 }
 
 #logo-container {
@@ -347,4 +356,12 @@ a:hover {
 #logo-container.hidden {
   opacity: 0;
   visibility: hidden;
+}
+
+#about-text-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
 }
