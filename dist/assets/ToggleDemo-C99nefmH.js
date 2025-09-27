@@ -1,1 +1,0 @@
-import{j as e}from"./vendor-C1G-q6RG.js";function o({visibleBalls:s,setVisibleBalls:a}){return e.jsxs("div",{id:"toggle-container",children:[e.jsx("p",{children:"quiet mode"}),e.jsxs("label",{className:"toggle",children:[e.jsx("input",{type:"checkbox",checked:!s,onChange:()=>a(!s),"aria-label":"Toggle Ballpit"}),e.jsx("span",{className:"slider"})]})]})}export{o as default};
