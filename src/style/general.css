@@ -42,7 +42,7 @@ section {
 
 body {
   line-height: 1;
-  font-family: "Inter", sans-serif;
+  font-family: 'Inter', sans-serif;
   color: black;
 }
 
@@ -70,7 +70,7 @@ table {
 
 p,
 .skill-tag {
-  font-family: "Assistant", sans-serif;
+  font-family: 'Assistant', sans-serif;
 }
 
 a {
@@ -99,7 +99,6 @@ a:hover {
 #calendly-link:hover {
   border-bottom: 1px solid black;
 }
-
 
 #app-container {
   display: flex;
@@ -139,7 +138,7 @@ a:hover {
 }
 
 #logo-container p {
-  font-family: "Assistant", sans-serif;
+  font-family: 'Assistant', sans-serif;
   font-size: 16px;
 }
 
@@ -197,7 +196,8 @@ a:hover {
 
 .shadow {
   transition: 0.25s ease-in;
-  box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px, rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;
+  box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px,
+    rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;
 }
 
 .skill-group {
@@ -214,6 +214,12 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  cursor: pointer;
+}
+
+.skill-list .skill-tag:hover {
+  background: black;
+  color: white;
 }
 
 .skill-tag {
@@ -315,8 +321,6 @@ a:hover {
   font-style: italic;
 }
 
-
-
 #about-text-container {
   display: flex;
   flex-direction: column;
@@ -342,14 +346,14 @@ a:hover {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: #8E8E93;
+  background-color: #8e8e93;
   border-radius: 34px;
   transition: background-color 0.25s, box-shadow 0.25s;
 }
 
 .slider:before {
   position: absolute;
-  content: "";
+  content: '';
   height: 18px;
   width: 18px;
   left: 5px;
@@ -357,15 +361,16 @@ a:hover {
   background-color: white;
   border-radius: 50%;
   transition: transform 0.25s, box-shadow 0.25s;
-  box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px, rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;
+  box-shadow: rgba(50, 50, 93, 0.25) 0px 2px 5px -1px,
+    rgba(0, 0, 0, 0.3) 0px 1px 3px -1px;
 }
 
-input:checked+.slider {
-  background-color: #34C759;
+input:checked + .slider {
+  background-color: #34c759;
   box-shadow: none;
 }
 
-input:checked+.slider:before {
+input:checked + .slider:before {
   transform: translateX(22px);
 }
 
@@ -389,7 +394,7 @@ input:checked+.slider:before {
 }
 
 .footer-small {
-  font-family: "Assistant", sans-serif;
+  font-family: 'Assistant', sans-serif;
   font-size: 14px;
 }
 
@@ -434,9 +439,7 @@ input:checked+.slider:before {
   }
 }
 
-
 @media (max-width: 940px) {
-
   #portfolio-section-container,
   #projects-container,
   #skills-container,
